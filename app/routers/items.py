@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import List, Optional
+from app.routers.auth import RoleChecker, User
 
 router = APIRouter(
     prefix="/items",
@@ -39,8 +40,11 @@ async def read_item(item_id: int):
     raise HTTPException(status_code=404, detail="Item not found")
 
 @router.post("/", response_model=Item, status_code=201)
-async def create_item(item: ItemCreate):
-    """Create a new item and append to the mock database."""
+async def create_item(
+    item: ItemCreate,
+    current_user: User = Depends(RoleChecker(["Admin"]))
+):
+    """Create a new item and append to the mock database. Restricted to Admin."""
     new_id = max(i["id"] for i in db_items) + 1 if db_items else 1
     new_item = {"id": new_id, **item.model_dump()}
     db_items.append(new_item)
